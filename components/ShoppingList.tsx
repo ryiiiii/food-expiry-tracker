@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useCallback, useEffect, useRef } from "react";
+import { useState, useCallback, useEffect } from "react";
 import LoadingScreen from "@/components/ui/LoadingScreen";
 import Icon from "@/components/ui/Icon";
+import Combobox from "@/components/ui/Combobox";
 
 type ShoppingItem = {
   id: number;
@@ -19,7 +20,6 @@ export default function ShoppingList() {
   const [loading, setLoading] = useState(true);
   const [inputName, setInputName] = useState("");
   const [adding, setAdding] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
 
   const fetchItems = useCallback(async () => {
     try {
@@ -68,13 +68,6 @@ export default function ShoppingList() {
     }
   };
 
-  // 提案チップからワンタップ追加
-  const addFromSuggestion = async (name: string) => {
-    // 楽観的 UI: 先に提案から除外してからAPIを呼ぶ
-    setSuggestions((prev) => prev.filter((s) => s !== name));
-    await addItem(name);
-  };
-
   // チェック状態トグル
   const toggleItem = async (id: number) => {
     // 楽観的 UI
@@ -117,17 +110,19 @@ export default function ShoppingList() {
           addItem(inputName);
         }}
       >
-        <label className="flex h-11 flex-1 items-center rounded-[10px] border border-line bg-surface px-3 focus-within:ring-2 focus-within:ring-accent">
-          <span className="sr-only">品目を追加</span>
-          <input
-            ref={inputRef}
-            type="text"
+        <div className="min-w-0 flex-1">
+          <Combobox
+            size="md"
+            label="品目"
             value={inputName}
-            onChange={(e) => setInputName(e.target.value)}
-            placeholder="品目を入力"
-            className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none"
+            onChange={setInputName}
+            options={suggestions}
+            allowCreate={false}
+            listLabel="消費した食品からの提案"
+            maxLength={50}
+            placeholder={suggestions.length > 0 ? "品目を入力、または提案から選択" : "品目を入力"}
           />
-        </label>
+        </div>
         <button
           type="submit"
           disabled={!inputName.trim() || adding}
@@ -137,31 +132,11 @@ export default function ShoppingList() {
         </button>
       </form>
 
-      {/* 消費済みから提案 */}
-      {suggestions.length > 0 && (
-        <section className="flex flex-col gap-2">
-          <h2 className="text-xs font-medium text-muted">消費した食品からの提案</h2>
-          <div className="flex flex-wrap gap-2">
-            {suggestions.map((name) => (
-              <button
-                key={name}
-                type="button"
-                onClick={() => addFromSuggestion(name)}
-                className="flex h-9 items-center gap-1 rounded-full border border-dashed border-[#b9bcb5] bg-surface pr-3 pl-2.5 text-[13px] text-ink"
-              >
-                <Icon name="plus" size={16} />
-                {name}
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
-
       {/* リスト */}
       {items.length === 0 ? (
         <div className="rounded-xl border border-line bg-surface px-4 py-10 text-center">
           <p className="text-sm font-medium text-muted">買い物リストは空です</p>
-          <p className="mt-1 text-xs text-muted">上の提案から追加するか、直接入力してみましょう</p>
+          <p className="mt-1 text-xs text-muted">品目の欄から提案を選ぶか、直接入力してみましょう</p>
         </div>
       ) : (
         <>

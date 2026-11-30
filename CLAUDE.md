@@ -42,7 +42,7 @@ Pages are thin server components; all state/UI lives in `"use client"` component
 
 ### Cron jobs (`vercel.json`, Bearer `CRON_SECRET` auth)
 - `/api/cron/notify` (daily 00:00 UTC = 09:00 JST): LINE notification (Messaging API multicast to the user IDs in `LINE_USER_IDS`) for foods expiring tomorrow, via `lib/line.ts`; uses `Food.notified` to avoid repeats. A missing/invalid LINE config or a failed send throws, so `notified` stays false and the next run retries.
-- `/api/cron/monthly-expenses` (1st of month): materialises active `RecurringExpense` rows into `Expense` rows (`isFixed: true`, dated the 1st), skipping ones that already exist for that month.
+- `/api/cron/monthly-expenses` (1st of month): materialises active `RecurringExpense` rows into `Expense` rows (`isFixed: true`). The expense date is the 27th of the previous month for 家賃 and 結婚式・旅行代の返済, otherwise the 1st of the current month (UTC dates); rows already present for that date/category/payer/amount are skipped. Amounts live in the `RecurringExpense` table (no UI) — change them with SQL against Turso.
 
 ### CI
 `.github/workflows/auto-implement.yml` runs Claude Code on newly opened GitHub issues, creating an `issue-<n>` branch and PR.
